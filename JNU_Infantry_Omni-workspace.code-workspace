@@ -1,0 +1,56 @@
+{
+    "folders": [
+        {
+            "path": "."
+        }
+    ],
+    "settings": {
+        "files.associations": {
+            "stm32f4xx_hal_def.h": "c",
+            "bsp_usb.h": "c",
+            "usb_device.h": "c",
+            "usbd_cdc.h": "c",
+            "usbd_conf.h": "c",
+            "usbd_desc.h": "c",
+            "usbd_cdc_if.h": "c",
+            "general_def.h": "c",
+            "dji_motor.h": "c",
+            "stdint.h": "c",
+            "bsp_can.h": "c",
+            "controller.h": "c",
+            "motor_def.h": "c",
+            "daemon.h": "c",
+            "bsp_log.h": "c",
+            "buzzer.h": "c",
+            "ht04.h": "c",
+            "master_process.h": "c",
+            "seasky_protocol.h": "c",
+            "bsp_dwt.h": "c",
+            "bsp_init.h": "c",
+            "robot.h": "c"
+        },
+        "VsCodeTaskButtons.showCounter": false,
+        "VsCodeTaskButtons.tasks": [
+            {
+                "label": "$(gear) Build",
+                "task": "build task",
+                "tooltip": "🛠️ Start the \"build\" task"
+            },
+            {
+                "label": "$(cloud-download) Download DAP",
+                "task": "download dap",
+                "tooltip": "📥 Start the \"download dap\" task"
+            },
+            {
+                "label": "$(cloud-download) Download JLink",
+                "task": "download jlink",
+                "tooltip": "📥 Start the \"download jlink\" task"
+            },
+            {
+                "label": "$(terminal) Log",
+                "task": "log",
+                "tooltip": "📜 Start the \"log\" task"
+            }
+        ]
+    },
+}
