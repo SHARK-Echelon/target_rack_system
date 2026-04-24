@@ -90,6 +90,11 @@ typedef struct
     float *speed_feedforward_ptr;
     float *current_feedforward_ptr;
 
+    /* scale applied to incoming reference (pid_ref) before using cascade control
+       This allows per-motor scaling of targets (e.g. unit conversion or global factor).
+       Default should be 1.0 (no scaling). */
+    float ref_scale;
+
     PIDInstance current_PID;
     PIDInstance speed_PID;
     PIDInstance angle_PID;

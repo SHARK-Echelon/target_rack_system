@@ -39,6 +39,7 @@ typedef struct
     uint8_t temperature;      // 温度 Celsius
 
     float total_angle;   // 总角度,注意方向
+    float total_angle_offset; // zero offset to allow zeroing of encoder angle in software
     int32_t total_round; // 总圈数,注意方向
 } DJI_Motor_Measure_s;
 
@@ -63,6 +64,10 @@ typedef struct
     DaemonInstance* daemon;
     uint32_t feed_cnt;
     float dt;
+    int8_t speed_dir; // stored speed direction: +1 or -1 for persistent direction handling
+    float desired_ref; // target reference value set by application/serial (ramped toward)
+    float ramp_rate;   // units per second used to limit ref change (applied in control loop)
+    uint8_t auto_dir_flip_enabled; // whether auto direction flip is enabled when in speed loop
 } DJIMotorInstance;
 
 /**

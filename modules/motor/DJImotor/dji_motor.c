@@ -145,7 +145,10 @@ static void DecodeDJIMotor(CANInstance *_instance)
         measure->total_round--;
     else if (measure->ecd - measure->last_ecd < -4096)
         measure->total_round++;
-    measure->total_angle = measure->total_round * 360 + measure->angle_single_round;
+    // compute raw total angle
+    float raw_total_angle = measure->total_round * 360.0f + measure->angle_single_round;
+    // subtract software zero offset so that total_angle can be set to zero by setting total_angle_offset
+    measure->total_angle = raw_total_angle - measure->total_angle_offset;
 }
 
 static void DJIMotorLostCallback(void *motor_ptr)
@@ -169,6 +172,8 @@ DJIMotorInstance *DJIMotorInit(Motor_Init_Config_s *config)
     PIDInit(&instance->motor_controller.current_PID, &config->controller_param_init_config.current_PID);
     PIDInit(&instance->motor_controller.speed_PID, &config->controller_param_init_config.speed_PID);
     PIDInit(&instance->motor_controller.angle_PID, &config->controller_param_init_config.angle_PID);
+    /* default reference scale = 1.0 (no scaling) */
+    instance->motor_controller.ref_scale = 180.0f;
     instance->motor_controller.other_angle_feedback_ptr = config->controller_param_init_config.other_angle_feedback_ptr;
     instance->motor_controller.other_speed_feedback_ptr = config->controller_param_init_config.other_speed_feedback_ptr;
     instance->motor_controller.current_feedforward_ptr = config->controller_param_init_config.current_feedforward_ptr;
@@ -192,6 +197,10 @@ DJIMotorInstance *DJIMotorInit(Motor_Init_Config_s *config)
     instance->daemon = DaemonRegister(&daemon_config);
 
     DJIMotorEnable(instance);
+    instance->auto_dir_flip_enabled = 1; // by default enable auto direction flip
+    instance->speed_dir = 1; // default forward direction
+    instance->desired_ref = 0.0f;
+    instance->ramp_rate = 20000.0f; // default units/sec -> per 2ms step ~= 40 units
     dji_motor_instance[idx++] = instance;
     return instance;
 }
@@ -226,7 +235,7 @@ void DJIMotorOuterLoop(DJIMotorInstance *motor, Closeloop_Type_e outer_loop)
 // 设置参考值
 void DJIMotorSetRef(DJIMotorInstance *motor, float ref)
 {
-    motor->motor_controller.pid_ref = ref;
+    motor->desired_ref = ref;
 }
 
 // 为所有电机实例计算三环PID,发送控制报文
@@ -248,6 +257,17 @@ void DJIMotorControl()
         motor_setting = &motor->motor_settings;
         motor_controller = &motor->motor_controller;
         measure = &motor->measure;
+        /* Ramp desired_ref toward target in control loop (applied at fixed control period) */
+        if (motor_controller->ref_scale == 0.0f) motor_controller->ref_scale = 1.0f;
+        float current_unscaled = motor_controller->pid_ref / motor_controller->ref_scale;
+        float target_unscaled = motor->desired_ref;
+        const float CONTROL_PERIOD_MS = 2.0f; /* main loop delay in ms */
+        float max_step = motor->ramp_rate * (CONTROL_PERIOD_MS / 1000.0f); // units per control tick
+        float delta = target_unscaled - current_unscaled;
+        if (delta > max_step) delta = max_step;
+        if (delta < -max_step) delta = -max_step;
+        float new_unscaled = current_unscaled + delta;
+        motor_controller->pid_ref = new_unscaled * motor_controller->ref_scale;
         pid_ref = motor_controller->pid_ref; // 保存设定值,防止motor_controller->pid_ref在计算过程中被修改
         if (motor_setting->motor_reverse_flag == MOTOR_DIRECTION_REVERSE)
             pid_ref *= -1; // 设置反转
